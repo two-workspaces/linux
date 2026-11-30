@@ -16,6 +16,10 @@ mkdir -p /data/root/.ssh && chmod 700 /data/root/.ssh
 mkdir -p /data/linux/crontabs
 chown root:crontab /data/linux/crontabs && chmod 1730 /data/linux/crontabs
 
+# No SSH server unless the service sets ROOT_PASSWORD or AUTHORIZED_KEYS. Railway's rules
+# don't allow SSH daemons, so new deploys use the web terminal and `railway ssh`; deploys
+# made before 2026-11-30 carry ROOT_PASSWORD and keep the SSH they had.
+if [ -n "${ROOT_PASSWORD:-}${AUTHORIZED_KEYS:-}" ]; then
 # Persist SSH host keys so clients don't see "host key changed" after redeploys.
 for t in rsa ed25519; do
   k=/data/linux/ssh-host/ssh_host_${t}_key
@@ -35,6 +39,11 @@ PermitRootLogin yes
 PasswordAuthentication $([ -n "${ROOT_PASSWORD:-}" ] && echo yes || echo no)
 ClientAliveInterval 60
 CFG
+export SSHD_AUTOSTART=true
+else
+export SSHD_AUTOSTART=false
+echo "== SSH server off (no ROOT_PASSWORD or AUTHORIZED_KEYS): use the web terminal or \`railway ssh\`"
+fi
 
 # sshd strips the environment: make the service's variables visible to SSH
 # sessions too, except the passwords.
@@ -83,5 +92,5 @@ server {
 CFG
 
 mkdir -p /run/linux && rm -f /run/linux/ready
-echo "== linux: web on :${PORT} (app on :${APP_PORT}, terminal at /terminal/), sshd on :22"
+echo "== linux: web on :${PORT} (app on :${APP_PORT}, terminal at /terminal/)$([ "$SSHD_AUTOSTART" = true ] && echo ", sshd on :22")"
 exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf

@@ -10,9 +10,9 @@ One service, one volume at `/data`. You reach the box in three ways:
 
 - **The Railway domain** serves your app on port 8080, or a welcome page until something listens there.
 - **`/terminal/`** on the same domain is a password-protected web terminal.
-- **SSH** goes through Railway's TCP proxy.
+- **`railway ssh`** from your own terminal opens a shell in the box.
 
-The terminal and SSH both land in the same `tmux` session.
+The web terminal is a `tmux` session named `main`, and `tmux attach -t main` joins it from `railway ssh`.
 
 What persists:
 
@@ -27,7 +27,7 @@ What persists:
 - Run a program 24/7 and have it restart after a crash
 - Serve a static site or a quick prototype from `/srv` without writing a Dockerfile
 - Scheduled jobs with `crontab -e`
-- A persistent Linux workspace reachable from a browser or SSH
+- A persistent Linux workspace reachable from a browser or your own terminal
 
 ## Dependencies for Linux Hosting
 
@@ -58,9 +58,9 @@ Open your Railway domain and the app is there. Other `svc` commands:
 
 To serve a different port, change `APP_PORT`.
 
-**Install software:** `apt install nodejs` (or anything else) as usual. The package list is saved after every apt run and replayed on boot, before your services start. The web terminal and SSH come up first, so a long reinstall never fails the deploy. The log is `/data/linux/logs/restore.log`.
+**Install software:** `apt install nodejs` (or anything else) as usual. The package list is saved after every apt run and replayed on boot, before your services start. The web terminal comes up first, so a long reinstall never fails the deploy. The log is `/data/linux/logs/restore.log`.
 
-**SSH:** Railway creates a TCP proxy for port 22 on deploy. Copy the host and port from Settings → Networking and run `ssh root@<host> -p <port>` with `ROOT_PASSWORD`. For key-only login, add your public key to `AUTHORIZED_KEYS` and clear `ROOT_PASSWORD`.
+**From your own terminal:** install the [Railway CLI](https://docs.railway.com/guides/cli), run `railway link` in any folder and pick this project, then `railway ssh`. The box runs no SSH server of its own: Railway's rules don't allow one, and `railway ssh` needs no open port or password.
 
 Notes and limits:
 
